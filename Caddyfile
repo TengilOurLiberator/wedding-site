@@ -1,0 +1,17 @@
+(site) {
+	root * /srv/site
+	encode gzip
+	reverse_proxy /api/* api:8000
+	file_server
+}
+
+williamandwendy.tech, www.williamandwendy.tech {
+	reverse_proxy /admin* api:8000
+	import site
+}
+
+# Reached by IP address while the domain is being set up. No results page here: it would send the password unencrypted.
+:80 {
+	respond /admin* "Use https://williamandwendy.tech/admin" 403
+	import site
+}

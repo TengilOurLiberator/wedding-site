@@ -1,0 +1,21 @@
+# Deployed on the Hostinger server. The "code" container fetches this repository; the other two run it.
+services:
+  code:
+    image: alpine/git
+    entrypoint: ["sh", "-c", "if [ -d /srv/.git ]; then git -C /srv pull --ff-only; else git clone --depth 1 https://github.com/TengilOurLiberator/wedding-site /srv; fi"]
+    volumes: ["code:/srv"]
+  api:
+    image: python:3.13-alpine
+    command: ["python", "/srv/api/server.py"]
+    environment: ["ADMIN_PASSWORD=${ADMIN_PASSWORD:-}"]
+    volumes: ["code:/srv:ro", "data:/data"]
+    depends_on: {code: {condition: service_completed_successfully}}
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    command: ["caddy", "run", "--config", "/srv/Caddyfile", "--adapter", "caddyfile"]
+    ports: ["80:80", "443:443"]
+    volumes: ["code:/srv:ro", "caddy:/data"]
+    depends_on: {code: {condition: service_completed_successfully}}
+    restart: unless-stopped
+volumes: {code: {}, data: {}, caddy: {}}
