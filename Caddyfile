@@ -1,6 +1,11 @@
 (site) {
 	root * /srv/site
 	encode gzip
+	# Phones must always check for a newer page (a stored copy is only reused if nothing changed).
+	@page not path /intro3d.min.js
+	header @page Cache-Control "no-cache"
+	# The 3D code is versioned in its address (?v=), so it can be kept for a year.
+	header /intro3d.min.js Cache-Control "public, max-age=31536000, immutable"
 	reverse_proxy /api/* api:8000
 	file_server
 }
