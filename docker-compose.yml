@@ -7,7 +7,7 @@ services:
   api:
     image: python:3.13-alpine
     command: ["python", "/srv/api/server.py"]
-    environment: ["ADMIN_PASSWORD=${ADMIN_PASSWORD:-}"]
+    environment: ["ADMIN_PASSWORD=${ADMIN_PASSWORD:-}", "SMTP_USER=${SMTP_USER:-}", "SMTP_PASS=${SMTP_PASS:-}", "MAIL_TO=${MAIL_TO:-}", "DIGEST_HOUR_UTC=${DIGEST_HOUR_UTC:-7}"]
     volumes: ["code:/srv:ro", "data:/data"]
     depends_on: {code: {condition: service_completed_successfully}}
     restart: unless-stopped
