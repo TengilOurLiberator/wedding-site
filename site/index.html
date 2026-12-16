@@ -19,6 +19,12 @@ a{color:var(--ink)}a:hover{color:var(--curtain)}
 .lab{font-size:12px;font-weight:600;letter-spacing:3px;color:var(--lab);text-transform:uppercase}
 .tbd{background:var(--blush2);padding:0 6px;border:1px dashed var(--ink);font-weight:600;white-space:nowrap}
 section{padding:72px 0}
+/* 3D opening and stage (three.js, site/intro3d.min.js): only on phones that can run it; everyone else keeps the CSS version */
+.gl3d{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:1}
+.hide3d .ball2,.hide3d .cord2{visibility:hidden}
+.stage3d .drape,.stage3d .valance,.stage3d .spots{display:none}
+.stage3d .stage{background:radial-gradient(ellipse 60% 48% at 50% 60%,rgba(255,196,120,.26),transparent 72%),linear-gradient(to top,rgba(255,140,50,.38),rgba(255,140,50,0) 16%),radial-gradient(ellipse at 50% 30%,#2a1a16 0%,#0c0708 78%)}
+.stage3d .ticket{box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 90px rgba(255,190,110,.22)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -438,7 +444,7 @@ return {start:start,end:end};})();
 function skip(){root.classList.add("opened");CUR.end();}
 setTimeout(skip,9500);
 document.addEventListener("pointerdown",skip);document.addEventListener("keydown",skip);
-document.getElementById("replay").addEventListener("click",function(){window.scrollTo(0,0);setTimeout(function(){parts.forEach(function(el){el.style.animation="none";});root.classList.remove("opened");void root.offsetWidth;parts.forEach(function(el){el.style.animation="";});CUR.start();setTimeout(skip,9500);},60);});
+document.getElementById("replay").addEventListener("click",function(){if(window.__ww3dReplay){window.__ww3dReplay();return;}window.scrollTo(0,0);setTimeout(function(){parts.forEach(function(el){el.style.animation="none";});root.classList.remove("opened");void root.offsetWidth;parts.forEach(function(el){el.style.animation="";});CUR.start();setTimeout(skip,9500);},60);});
 // RSVP: the guest list and the replies live on the server (see api/server.py)
 (function(){
 const G=[];// filled from the server, one invitation at a time: [key, name, isKid, isPlusOne, surname, id, showSurname]
@@ -555,6 +561,34 @@ function fireworks(){
     if(t>T-600)o.style.opacity=0;
     if(t<T)requestAnimationFrame(f);else o.remove()})(t0)}
 $("change").onclick=()=>{$("stepr").hidden=true;$("step2").hidden=false;$("hello").textContent="Change what you need, then press the button again.";$("step2").scrollIntoView({behavior:"smooth"})};
+})();
+</script>
+<script>
+// 3D opening: loads after the page, and takes over from the CSS curtains only if it is ready before they start to move.
+(function(){
+var api=null,st=null,h=location.hash,reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;
+if(h==="#2d"||reduce||!window.WebGL2RenderingContext||(h!=="#3d"&&h!=="#3d-force"&&(c<4||m<4)))return;
+var T0=performance.now(),s=document.createElement("script");
+function restart2d(){parts.forEach(function(el){el.style.animation="none";});root.classList.remove("opened");void root.offsetWidth;parts.forEach(function(el){el.style.animation="";});CUR.start();}
+function run3d(){root.classList.add("hide3d");root.classList.add("opened");CUR.end();
+  api.play(function(){if(st)st.start();if(!api.ballOn())root.classList.remove("hide3d");},h==="#3d-force"?null:function(){if(!api.ballOn())root.classList.remove("hide3d");if(st){root.classList.remove("stage3d");st=null;var sc=document.querySelector(".gl3d-stage");if(sc)sc.remove();}restart2d();});}
+s.src="/intro3d.min.js?v=1";s.async=true;
+s.onload=function(){
+  var f=document.fonts?Promise.race([Promise.all([document.fonts.load('600 64px "Josefin Sans"'),document.fonts.load('italic 28px "Playfair Display"')]),new Promise(function(r){setTimeout(r,700);})]):Promise.resolve();
+  f.then(function(){
+    if(root.classList.contains("opened")||(h!=="#3d-force"&&performance.now()-T0>1900))return;   // skipped already, or too late: today's opening plays on
+    try{api=window.WW3D.create(document.body,{headerHeight:function(){return hdr.offsetHeight;},lines:function(){return [document.querySelector(".bill .w").textContent,document.querySelector(".bill .s").textContent];}});}catch(e){api=null;}
+    if(!api)return;
+    try{st=window.WW3D.createStage(document.querySelector(".stage"),document.querySelector(".ticket"),{});}catch(e){st=null;}
+    if(st)root.classList.add("stage3d");
+    window.__ww3dReplay=function(){window.scrollTo(0,0);run3d();};
+    run3d();
+  });
+};
+document.head.appendChild(s);
+document.addEventListener("pointerdown",function(){if(api&&api.running())api.skip();});
+document.addEventListener("keydown",function(){if(api&&api.running())api.skip();});
 })();
 </script>
 </body>
